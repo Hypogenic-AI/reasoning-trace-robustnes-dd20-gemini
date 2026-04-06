@@ -1,0 +1,21 @@
+dataset,question,ground_truth,confidence_score,strategy_used,final_predicted,correct,total_tokens
+strategyqa,Would you take a photo of a Saltwater crocodile in Memphis?,False,90,concise_only,True,False,8
+strategyqa,Did land owners elect their rulers in the Kingdom of Hungary?,False,85,adaptive_verbose,False,True,661
+strategyqa,Would a dog respond to bell before Grey seal?,True,85,adaptive_verbose,True,True,532
+strategyqa,Does rock star Keith Richards play a captain of a boat in a movie?,True,90,concise_only,True,True,41
+strategyqa,Was Lil Jon's top ranked Billboard song a collaboration with a member of The Lox?,False,95,concise_only,False,True,41
+strategyqa,Is there a warthog on Broadway?,True,95,concise_only,True,True,69
+strategyqa,Is Disneyland Paris the largest Disney resort?,False,95,concise_only,False,True,30
+strategyqa,Would a student of the class of 2017 have amnesia about 9/11?,True,90,concise_only,False,False,75
+strategyqa,Does Biochemistry study gluons?,False,100,concise_only,False,True,60
+strategyqa,Would the high school class of 2010 have lived through the Presidency of Richard Nixon?,False,100,concise_only,False,True,50
+strategyqa,Would Firefighters be included in a September 11th memorial?,True,100,concise_only,True,True,52
+strategyqa,Did the Space Race use relay batons?,False,100,concise_only,False,True,52
+strategyqa,Was a person sold a Creative Commons License for Boticelli's The Birth of Venus ripped off?,True,95,concise_only,True,True,84
+strategyqa,Would the Titanic be well preserved at the bottom of the Gulf of Finland?,True,70,adaptive_verbose,True,True,687
+strategyqa,Is a pound sterling valuable?,False,85,adaptive_verbose,True,False,673
+strategyqa,Was the Donatello crucifix identified in 2020 life size?,False,90,concise_only,True,False,25
+strategyqa,Could someone with fine motor control issues benefit from an altered keyboard layout?,True,85,adaptive_verbose,True,True,690
+strategyqa,Could Lil Wayne legally operate a vehicle on his own at the beginning of his career?,False,95,concise_only,False,True,68
+strategyqa,Does Northern fur seal make good pet for six year old?,False,100,concise_only,False,True,46
+strategyqa,Are any animals in Chinese calendar Chordata?,True,100,concise_only,True,True,138

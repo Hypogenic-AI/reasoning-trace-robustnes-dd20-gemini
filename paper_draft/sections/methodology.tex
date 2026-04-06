@@ -1,0 +1,49 @@
+\section{Methodology}
+\label{sec:method}
+
+{\bf How do we systematically vary reasoning length?}
+We investigate the impact of reasoning trace length on Large Language Model (LLM) robustness through systematic prompting and \adaptive control strategies. Our approach consists of two experimental phases: a fixed-length comparison across task distributions and the validation of an uncertainty-informed \adaptive strategy (see \figref{fig:method}).
+
+\begin{figure}[t]
+    \centering
+    \rule{0.8\textwidth}{0.2\textwidth} % Placeholder for method.pdf
+    \caption{Overview of our systematic investigation. We first evaluate LLMs across varying trace lengths and task complexities to identify the scaling laws of reasoning, then introduce an uncertainty-informed \adaptive strategy for dynamic budget allocation.}
+    \label{fig:method}
+\end{figure}
+
+\para{Datasets and Task Distributions}
+We employ three benchmark datasets to evaluate reasoning performance across a spectrum of complexity and distribution shifts:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \gsm \cite{cobbe2021gsm8k}: Grade school math word problems, serving as our in-distribution (ID) baseline for arithmetic.
+    \item \svamp \cite{patel2021svamp}: Arithmetic reasoning variations with structural and linguistic shifts from \gsm, testing out-of-distribution (OOD) robustness.
+    \item \strategyqa \cite{geva2021strategyqa}: Multi-hop commonsense logic requiring implicit reasoning steps, testing complex logic depth.
+\end{itemize}
+A sample size of 30 was used per dataset for each experimental condition (totaling 270 samples).
+
+\para{Fixed Trace Length Control}
+We employ \gpt (via OpenRouter) as our primary reasoning engine. To control trace length, we use three distinct system-level instructions that define the reasoning constraints:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \concise: ``Provide only the most essential steps.'' This condition tests the model's ability to minimize computation while maintaining correctness.
+    \item \standard: ``Show your reasoning step-by-step.'' This is the baseline Chain-of-Thought (CoT) condition.
+    \item \verbose: ``Provide an extremely detailed, exhaustive reasoning trace. Verify every intermediate calculation.'' This condition scales the reasoning budget to its maximum.
+\end{itemize}
+All experiments were conducted with a temperature of 0.0 to ensure deterministic, greedy decoding.
+
+\para{Uncertainty-Informed \adaptive Strategy}
+Based on the observation that the optimal reasoning length is task-dependent, we implemented a simple uncertainty-informed \adaptive strategy as a proof-of-concept. The strategy operates as follows:
+\begin{enumerate}
+    \item The model first generates a solution using the \concise instruction.
+    \item A confidence score is estimated for the generated solution. In this study, we utilize the model's self-reported confidence or external verification as a proxy for uncertainty.
+    \item If the confidence is below a predefined threshold (e.g., 90\%), the model is prompted to ``think again in more detail'' using the \verbose instruction to refine its reasoning trace.
+\end{enumerate}
+This approach allows for a dynamic allocation of tokens, where expensive reasoning is reserved for cases identified as uncertain or complex.
+
+\para{Evaluation Metrics}
+We assess our experiments using three primary metrics:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \textbf{Accuracy}: Direct correctness of the final answer (numeric for math, boolean for logic).
+    \item \textbf{Average Token Count}: Mean number of completion tokens used per reasoning trace, reflecting inference efficiency.
+    \item \textbf{Efficiency-Robustness Frontier}: The relationship between token budget and accuracy gains across distributions.
+\end{itemize}
+We quantify the OOD robustness gap as the difference in accuracy between \gsm and its OOD counterparts (\svamp and \strategyqa) across different trace lengths.
+    

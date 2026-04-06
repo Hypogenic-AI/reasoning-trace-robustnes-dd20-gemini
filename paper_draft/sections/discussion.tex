@@ -1,0 +1,22 @@
+\section{Discussion}
+\label{sec:discussion}
+
+{\bf Is more reasoning always better for robustness?}
+In this study, we investigated the relationship between reasoning trace length and robustness. Our results provide empirical evidence that the benefits of longer reasoning traces are task-dependent and non-monotonic.
+
+\para{Interpretation of Findings}
+Our results support the idea that for simple tasks, \concise reasoning is optimal for both efficiency and accuracy. The slight degradation observed for \verbose traces on simple arithmetic tasks (\gsm) indicates that unconstrained reasoning can lead to ``overthinking,'' where the model introduces unnecessary or potentially erroneous intermediate steps. This aligns with findings from \citet{yi2025shorterbetter} that emphasize the benefits of conciseness.
+
+Conversely, for complex logic tasks like \strategyqa, the scaling law of reasoning \cite{xue2026beyond} is more pronounced. The 14\% accuracy gain from \concise to \verbose traces underscores the importance of scaling reasoning depth for robustness in multi-hop reasoning. The \adaptive strategy, informed by internal model uncertainty, provides a compelling path for bridging these extremes, achieving an optimal trade-off by allocating computation budget only where it is needed.
+
+\para{Limitations}
+Our study has several limitations that should be acknowledged:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \textbf{Model Selection}: We focused exclusively on \gpt. Smaller or less capable models (e.g., Llama-3-8B) may show a steeper dependency on reasoning length for robustness even on simpler tasks.
+    \item \textbf{Sample Size}: While our sample size of 30 per condition (90 total) was sufficient to demonstrate key trends, a larger-scale study across more datasets and model families would provide more robust statistical evidence.
+    \item \textbf{Uncertainty Estimation}: Our \adaptive strategy used a simplified proxy for uncertainty. More granular methods, such as per-token logprobs or ensemble-based confidence, could further improve the effectiveness of the adaptive approach.
+\end{itemize}
+
+\para{Broader Implications}
+The results of this study have significant implications for the design of robust and efficient AI systems. As LLMs are increasingly used for mission-critical tasks, the ability to dynamically adjust the reasoning budget based on task complexity and internal confidence will be critical. Moving forward, the development of sophisticated adaptive reasoning mechanisms will be essential for creating AI that is both highly capable and computationally efficient.
+    

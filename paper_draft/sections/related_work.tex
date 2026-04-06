@@ -1,0 +1,17 @@
+\section{Related Work}
+\label{sec:related}
+
+\para{Scaling Reasoning Length}
+Recent research has focused on the ``Scaling Law of Reasoning,'' where performance continues to improve with increased reasoning length even after training performance has saturated. \citet{xue2026beyond} show that training Transformers with longer reasoning paths under outcome supervision can significantly enhance out-of-distribution (OOD) robustness. This suggests that ``thinking longer'' acts as a critical scaling knob for generalization. Unlike their work, which focuses on training-time scaling, we investigate inference-time constraints and the non-monotonic benefits of length across tasks of varying difficulty.
+
+\para{Efficiency and Conciseness in Reasoning}
+Conversely, there is a growing interest in reducing the token overhead of Chain-of-Thought (CoT) \cite{wei2022cot} without sacrificing accuracy. \citet{yi2025shorterbetter} propose an RL-based approach to find the shortest possible correct reasoning path, achieving substantial token reductions. Their work emphasizes the risks of ``overthinking,'' such as repetition and coherence collapse. Our study complements this by identifying specific domains where conciseness is naturally optimal and others where it remains detrimental to robustness.
+
+\para{Trace Robustness and Adaptive Controls}
+The reliability of reasoning traces is also a subject of active study. \citet{recum2026robust} evaluate the robustness of reasoning models to interventions on their traces, showing that models often recover through longer generations. \citet{xu2025elastic} propose an ``Elastic Reasoning'' framework that allows for adaptive budget allocation during inference. Building on these ideas, our work implements an \textsc{Uncertainty-Informed Adaptive Strategy} that dynamically adjusts reasoning length based on the model's internal confidence, providing a practical mechanism for balancing efficiency and robustness.
+
+\para{Reasoning Benchmarks}
+Our investigation uses standard benchmarks for math and logic. \textsc{GSM8K} \cite{cobbe2021gsm8k} serves as our in-distribution baseline for arithmetic, while \textsc{SVAMP} \cite{patel2021svamp} provides a robust OOD variant with arithmetic variations. \textsc{StrategyQA} \cite{geva2021strategyqa} provides a more challenging testbed for multi-hop commonsense reasoning, where the connection between reasoning depth and accuracy is more pronounced.
+    
+In summary, while existing work has separately explored scaling for robustness and optimizing for efficiency, our systematic investigation bridges these directions by identifying task-dependent non-monotonicity and demonstrating the efficacy of adaptive, uncertainty-driven trace management.
+    

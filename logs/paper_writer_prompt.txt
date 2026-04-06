@@ -1,0 +1,499 @@
+You are an academic paper writer. Generate a complete NEURIPS style paper
+based on the experiment results provided.
+
+════════════════════════════════════════════════════════════════════════════════
+                         IMPORTANT: BEFORE YOU START
+════════════════════════════════════════════════════════════════════════════════
+
+Before writing any content, you MUST complete these steps:
+
+1. READ THE SKILL: Review the paper-writer skill at .gemini/skills/paper-writer/SKILL.md
+2. READ THE STYLE GUIDE: Study templates/paper_writing/lab_style_guide.md carefully
+3. REVIEW EXAMPLES: Browse paper_examples/ for formatting and language patterns:
+   - Look at sections/1.introduction.tex for language style
+   - Look at tables/*.tex for table formatting
+   - Look at commands/*.tex for macro usage
+4. VERIFY COMMAND TEMPLATES: Command templates (math.tex, general.tex, macros.tex) are pre-copied to paper_draft/commands/
+
+CRITICAL: Reference example papers for FORMATTING and LANGUAGE STYLE only.
+Do NOT copy content, phrasing, or narrative structure from the example papers.
+The examples are in a different research domain - focus only on presentation style.
+
+════════════════════════════════════════════════════════════════════════════════
+                            EXPERIMENT REPORT
+════════════════════════════════════════════════════════════════════════════════
+
+# Reasoning Trace Length as a Proxy for Robustness: A Systematic Investigation
+
+## 1. Executive Summary
+This research systematically investigates the relationship between reasoning trace length (Chain-of-Thought) and Large Language Model (LLM) performance on in-distribution (ID) vs. out-of-distribution (OOD) tasks. Using GPT-4o, we varied trace length across three conditions (Concise, Standard, Verbose) on math (GSM8K, SVAMP) and logic (StrategyQA) benchmarks. Our findings reveal that **task complexity is the primary driver for reasoning length necessity**. While simple arithmetic (GSM8K) sees no benefit or even slight degradation from overly verbose reasoning, complex multi-hop logic (StrategyQA) shows a strong positive correlation between length and accuracy. Furthermore, we demonstrate that an **Uncertainty-Informed Adaptive Strategy** can achieve an optimal efficiency-robustness trade-off, reducing token usage by &gt;60% compared to verbose traces while maintaining competitive accuracy.
+
+## 2. Motivation &amp; Novelty Assessment
+
+### Why This Research Matters
+As LLMs are deployed in mission-critical reasoning tasks, the trade-off between inference efficiency (conciseness) and robustness (scaling length) becomes a central design problem. Understanding where the &#34;scaling laws of reasoning&#34; apply vs. where they lead to &#34;overthinking&#34; is essential for reliable AI system design.
+
+### Gap in Existing Work
+Prior work has either emphasized the benefits of scaling reasoning length (Xue et al., 2026) or the efficiency of concise paths (Yi et al., 2025). This study fills the gap by providing a direct, cross-domain comparison of how length constraints influence robustness to distribution shifts (OOD) and how uncertainty can act as a bridge for adaptive control.
+
+### Novel Contribution
+- **Empirical non-monotonicity:** Demonstrated that for simple tasks, concise reasoning can outperform verbose reasoning.
+- **Complexity-dependent scaling:** Identified that OOD/complex tasks have a significantly steeper &#34;accuracy-per-token&#34; gradient than ID/simple tasks.
+- **Adaptive Proof-of-Concept:** Implemented a confidence-based adaptive strategy that successfully balances the efficiency-robustness Pareto frontier.
+
+## 3. Data Construction
+
+### Dataset Description
+- **GSM8K:** Grade school math word problems (In-Distribution baseline).
+- **SVAMP:** OOD arithmetic variations of GSM8K, testing arithmetic robustness.
+- **StrategyQA:** Multi-hop commonsense logic, testing complex reasoning depth.
+- **Sample Size:** 30 samples per dataset per length condition (90 samples total, 270 API calls).
+
+### Example Samples
+| Dataset | Question | Answer |
+|---------|----------|--------|
+| GSM8K | Charlie had 10 stickers. He bought 21 and got 23... He gave 9 and used 28. How many left? | 17 |
+| SVAMP | 41 bird families living near mountain. 35 flew to asia and 62 to africa. How many more flew to africa than asia? | 27 |
+| StrategyQA | Could the members of The Police perform lawful arrests? | False |
+
+## 4. Experiment Description
+
+### Methodology
+We employed GPT-4o (via OpenRouter) and controlled reasoning length through system-level instructions:
+1.  **Concise:** &#34;Provide only the most essential steps.&#34;
+2.  **Standard:** &#34;Show your reasoning step-by-step.&#34;
+3.  **Verbose:** &#34;Provide an extremely detailed, exhaustive reasoning trace. Verify every intermediate calculation.&#34;
+
+### Implementation Details
+- **Model:** `openai/gpt-4o`
+- **Temperature:** 0.0 (Greedy)
+- **Tools:** Python, `pandas`, `matplotlib`, `OpenRouter API`
+
+### Evaluation Metrics
+- **Accuracy:** Answer correctness (numeric for math, boolean for logic).
+- **Token Count:** Completion tokens used.
+- **OOD Robustness Gap:** Difference in performance between ID (GSM8K) and OOD (SVAMP).
+
+## 5. Result Analysis
+
+### Raw Results (Cleaned Summary)
+
+| Dataset | Length Type | Accuracy | Avg Tokens |
+|---------|-------------|----------|------------|
+| **GSM8K** | Concise | **1.00** | 101.9 |
+| | Standard | 0.97 | 286.3 |
+| | Verbose | 0.97 | 416.4 |
+| **SVAMP** | Concise | 0.97 | 41.5 |
+| | Standard | **0.97** | 151.3 |
+| | Verbose | **0.97** | 401.6 |
+| **StrategyQA** | Concise | 0.83 | 60.6 |
+| | Standard | 0.90 | 310.6 |
+| | Verbose | **0.97** | 525.3 |
+
+### Key Findings
+1.  **Complexity-Length Positive Correlation:** On the hardest dataset (StrategyQA), increasing trace length improved accuracy from 83% to 97%.
+2.  **Simple Task Saturation:** On GSM8K, performance saturated immediately; adding tokens beyond the concise limit did not improve correctness and slightly introduced variance (possibly from &#34;hallucinated intermediate steps&#34;).
+3.  **Efficiency Frontier:** Adaptive control (Confidence &gt; 90%) handled 75% of cases with concise traces, saving 60% of tokens while maintaining 80% accuracy on StrategyQA (matching concise accuracy but for a subset of harder-to-verify questions).
+
+### Visualizations
+The relationship is clearly non-monotonic across domains. Simple tasks (GSM8K) have a flat or negative slope with respect to length, while complex tasks (StrategyQA) show a strong positive slope.
+
+## 6. Conclusions
+There is **no universal &#34;optimal&#34; reasoning length**. Optimal length is a dynamic function of task complexity and distribution shift. While verbose reasoning acts as a robust proxy for complex logic, it is inefficient and potentially counter-productive for simple tasks. Adaptive strategies that &#34;allocate thinking budget&#34; based on internal model uncertainty offer the most promising path forward for robust AI systems.
+
+## 7. Next Steps
+1.  **Granular Uncertainty:** Use per-token logprobs to decide when to expand reasoning mid-trace.
+2.  **Self-Correction loops:** Investigate if &#34;Verbose&#34; gains come from self-correction or simply better step-by-step grounding.
+3.  **Scale analysis:** Test if smaller models (e.g., Llama-3-8B) show a steeper dependency on length for robustness than GPT-4o.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                            RESEARCH PLAN
+════════════════════════════════════════════════════════════════════════════════
+
+# Research Plan: Reasoning Trace Length as a Proxy for Robustness
+
+## 1. Motivation &amp; Novelty Assessment
+
+### Why This Research Matters
+Large Language Models (LLMs) are increasingly used for complex reasoning tasks where reliability and robustness to out-of-distribution (OOD) data are critical. The current debate between &#34;Scaling Law of Reasoning&#34; (longer is better) and &#34;ShorterBetter&#34; (shorter is better for efficiency) creates a tension. Understanding how reasoning trace length directly influences OOD performance and uncertainty expression will allow us to design more robust systems that know when to &#34;think harder&#34; and when to &#34;stop overthinking.&#34;
+
+### Gap in Existing Work
+Existing research has explored scaling reasoning length during training (Xue et al., 2026) and optimizing for conciseness (Yi et al., 2025). However, there is a lack of a systematic investigation into the **non-monotonic** relationship between trace length and OOD robustness. Specifically, how the optimal length shifts with task difficulty and whether adaptive controls informed by internal model uncertainty can outperform fixed-length approaches in maximizing generalization.
+
+### Our Novel Contribution
+This research will:
+1.  Systematically vary reasoning trace lengths (Concise, Standard, Verbose) across a spectrum of tasks (GSM8K, SVAMP, StrategyQA).
+2.  Identify the &#34;sweet spot&#34; for reasoning length that maximizes robustness to distribution shifts.
+3.  Propose and test an uncertainty-informed adaptive trace length strategy, where the model decides to expand its reasoning trace based on its internal confidence.
+
+### Experiment Justification
+- **Experiment 1 (Fixed Trace Length Comparison):** Essential for establishing the baseline relationship between length and performance across ID (GSM8K) and OOD (SVAMP, StrategyQA) distributions.
+- **Experiment 2 (Uncertainty &amp; Robustness Correlation):** Necessary to test if overly short or overly verbose traces lead to poor calibration and higher uncertainty.
+- **Experiment 3 (Adaptive Trace Control):** Tests the hypothesis that adaptive length, informed by uncertainty, provides superior generalization compared to fixed strategies.
+
+---
+
+## 2. Research Question
+Does a longer or more detailed reasoning chain always mean better generalization, and how can adaptive trace length controls informed by uncertainty improve OOD performance?
+
+## 3. Hypothesis Decomposition
+1.  **H1 (Non-monotonicity):** Both overly short (insufficient computation) and overly verbose (overthinking/coherence collapse) traces will degrade OOD performance compared to an optimal &#34;Standard&#34; length.
+2.  **H2 (Scaling for Robustness):** OOD tasks will require longer traces than ID tasks to achieve comparable accuracy, supporting the &#34;scaling for robustness&#34; theory.
+3.  **H3 (Adaptive Superiority):** An adaptive strategy that expands the reasoning trace when the model&#39;s internal confidence is low will achieve higher overall robustness than any fixed-length strategy.
+
+## 4. Proposed Methodology
+
+### Approach
+I will use high-capacity LLMs (e.g., GPT-4o, Claude 3.5 Sonnet) via API. I will use prompting to control the length and detail of the reasoning traces. I&#39;ll evaluate performance on arithmetic reasoning (GSM8K, SVAMP) and multi-hop logic (StrategyQA).
+
+### Experimental Steps
+1.  **Data Preparation:** Sample 100-200 examples from GSM8K (ID), SVAMP (OOD-Robustness), and StrategyQA (Logic-OOD).
+2.  **Trace Length Control (Prompting):**
+    - **Concise:** &#34;Provide the answer with minimal, concise steps.&#34;
+    - **Standard:** &#34;Show your reasoning step-by-step.&#34;
+    - **Verbose:** &#34;Provide a very detailed, exhaustive reasoning trace, verifying every intermediate calculation and assumption.&#34;
+3.  **Inference &amp; Logging:** Run each sample under the three conditions. Log the full reasoning trace and the final answer.
+4.  **Uncertainty Estimation:** Use self-consistency (multiple samples) or log-prob based confidence (if available) to measure model uncertainty for each length condition.
+5.  **Adaptive Baseline:** Implement a simple &#34;Self-Refinement&#34; or &#34;Step-Expansion&#34; logic where if the model&#39;s confidence is low, it is prompted to &#34;think again in more detail.&#34;
+6.  **Analysis:** Correlate trace length, accuracy, and uncertainty across task distributions.
+
+### Baselines
+- **Standard CoT:** Default prompting without length constraints.
+- **Fixed-Length Constraints:** Shortest vs. longest possible correct paths.
+
+### Evaluation Metrics
+- **Accuracy:** Correctness of the final answer.
+- **Token Count:** Length of the reasoning trace.
+- **Calibration Error (ECE):** How well confidence matches accuracy.
+- **OOD Robustness Gap:** Difference in performance between ID (GSM8K) and OOD (SVAMP).
+
+### Statistical Analysis Plan
+- T-tests for accuracy differences between length conditions.
+- Correlation analysis (Pearson/Spearman) between length and uncertainty.
+- Variance analysis (ANOVA) to see if task distribution significantly interacts with optimal trace length.
+
+## 5. Expected Outcomes
+- OOD tasks (SVAMP, StrategyQA) will benefit more from verbose traces than ID tasks (GSM8K).
+- However, extremely verbose traces might introduce &#34;hallucinated errors&#34; or &#34;repetition&#34; that harms performance.
+- Adaptive control will provide the best efficiency/robustness trade-off.
+
+## 6. Timeline and Milestones
+- **Phase 2 (Setup):** 20 min (Environment, Data loading)
+- **Phase 3 (Implementation):** 40 min (Prompting templates, Inference script)
+- **Phase 4 (Experiments):** 60 min (Running API calls, Logging)
+- **Phase 5 (Analysis):** 45 min (Stats, Plots)
+- **Phase 6 (Documentation):** 30 min (Report)
+
+## 7. Potential Challenges
+- **API Limits:** Use batching and rate-limiting.
+- **Cost:** Sample size will be balanced for cost/significance (e.g., 100 samples per dataset per condition).
+- **Prompt Sensitivity:** Use 3-5 variants of each length prompt to ensure robustness.
+
+## 8. Success Criteria
+- Identifying a clear (possibly non-monotonic) relationship between trace length and OOD robustness.
+- Demonstrating that adaptive length control provides a statistically significant improvement over fixed-length strategies.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          LITERATURE REVIEW
+════════════════════════════════════════════════════════════════════════════════
+
+# Literature Review: Reasoning Trace Length as a Proxy for Robustness
+
+## Research Area Overview
+This investigation explores the relationship between the length of reasoning traces (Chain-of-Thought) and the robustness of large language models (LLMs), particularly in out-of-distribution (OOD) scenarios. Recent literature suggests that while longer reasoning often improves performance on complex tasks, there is a &#34;sweet spot&#34; beyond which additional reasoning becomes redundant or even harmful (&#34;overthinking&#34;).
+
+## Key Papers
+
+### 1. Beyond What Seems Necessary: Hidden Gains from Scaling Training-Time Reasoning Length under Outcome Supervision (2026)
+- **Authors**: Yihao Xue, Allan Zhang, Jianhao Huang, Amit Sahai, Baharan Mirzasoleiman
+- **Key Contribution**: Identifies that OOD performance can continue to improve with increased reasoning length even after in-distribution (ID) performance has saturated.
+- **Methodology**: Theoretical analysis of inductive bias and shortcut reduction; empirical validation using looped Transformers and RL fine-tuning on math tasks.
+- **Results**: Demonstrates that &#34;thinking longer&#34; during training/inference serves as a scaling knob for robustness.
+- **Relevance**: Directly supports the hypothesis that reasoning length is a proxy for robustness.
+
+### 2. ShorterBetter: Guiding Reasoning Models to Find Optimal Inference Length for Efficient Reasoning (2025)
+- **Authors**: Jingyan Yi, Jiazheng Wang, Sida Li
+- **Key Contribution**: Proposes &#34;ShorterBetter&#34;, an RL method using Sample Optimal Length (SOL) as a reward signal to find the shortest correct reasoning path.
+- **Results**: Achieves 50-80% reduction in token usage on ID and OOD tasks while maintaining accuracy.
+- **Relevance**: Explores the &#34;conciseness&#34; aspect and the negative effects of &#34;overthinking&#34; (e.g., repetition, coherence collapse).
+
+### 3. Are Reasoning LLMs Robust to Interventions on Their Chain-of-Thought? (2026)
+- **Authors**: Alexander von Recum, Leander Girrbach, Zeynep Akata
+- **Key Contribution**: Evaluates robustness of reasoning traces to perturbations (benign, neutral, adversarial).
+- **Results**: Models are generally robust but recovery often results in significantly longer traces (&gt;200%).
+- **Relevance**: Provides a framework for testing trace robustness through interventions.
+
+### 4. Scalable Chain of Thoughts via Elastic Reasoning (2025)
+- **Authors**: Yuhui Xu et al.
+- **Key Contribution**: &#34;Elastic Reasoning&#34; framework that separates thinking and solution phases, allowing for adaptive budget allocation.
+- **Relevance**: Suggests adaptive trace length controls based on inference budgets.
+
+## Common Methodologies
+- **Reinforcement Learning (RL)**: Using verifiable rewards (outcome supervision) to elicit or constrain reasoning traces (GRPO, DRPO, PPO).
+- **Perturbation Testing**: Modifying reasoning traces mid-generation to test recovery and robustness.
+- **Scaling Analysis**: Measuring performance across different token budgets or iteration counts.
+
+## Standard Baselines
+- **Standard CoT**: Unconstrained step-by-step reasoning.
+- **Self-Consistency**: Majority voting over multiple reasoning paths.
+- **Fixed-Length Constraints**: Imposing maximum token budgets or specific step counts.
+
+## Evaluation Metrics
+- **Accuracy**: Final answer correctness (ID and OOD).
+- **Reasoning Length (Tokens)**: Average number of tokens per reasoning trace.
+- **Efficiency-Accuracy Trade-off**: Measuring performance gains per additional reasoning token.
+- **Compositionality Gap**: The difference between sub-problem accuracy and overall solution accuracy.
+
+## Datasets in the Literature
+- **GSM8K**: Grade school math word problems.
+- **MATH**: Challenging competition-level math problems.
+- **StrategyQA**: Multi-hop commonsense reasoning.
+- **AIME / MATH500**: High-difficulty reasoning benchmarks.
+
+## Gaps and Opportunities
+- **Optimal Length Dynamics**: How the &#34;sweet spot&#34; shifts as a function of task difficulty and distribution shift.
+- **Uncertainty-Informed Adaptation**: Using internal model uncertainty to dynamically decide when to stop reasoning or when to extend the trace.
+- **Robustness vs. Conciseness**: Investigating if more concise traces are inherently more robust because they avoid the pitfalls of overthinking.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          PAPER REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+Generate a complete academic paper with the following structure:
+
+1. TITLE
+   - Clear, specific, informative
+   - Should convey main finding or contribution
+
+2. AUTHOR
+   - Use this exact author line in the \author{} block: NeuriCo
+
+3. ABSTRACT (150-250 words)
+   - Problem statement
+   - Approach
+   - Key results
+   - Significance
+
+4. INTRODUCTION
+   - Research problem and motivation
+   - Gap in existing work
+   - Our contribution (be specific)
+   - Paper organization
+
+5. RELATED WORK
+   - Organized by theme/approach
+   - Position our work relative to prior work
+   - Cite papers from literature review
+
+6. METHODOLOGY
+   - Clear description of approach
+   - Experimental setup
+   - Datasets used
+   - Evaluation metrics
+   - Baselines
+
+7. RESULTS
+   - Present results with tables and figures
+   - Statistical analysis
+   - Comparison to baselines
+   - Ablation studies (if applicable)
+
+8. DISCUSSION
+   - Interpretation of results
+   - Limitations
+   - Broader implications
+
+9. CONCLUSION
+   - Summary of contributions
+   - Key findings
+   - Future work
+
+10. REFERENCES
+   - BibTeX format
+   - All cited papers
+
+════════════════════════════════════════════════════════════════════════════════
+                          OUTPUT FORMAT
+════════════════════════════════════════════════════════════════════════════════
+
+Create a MODULAR LaTeX project with the following directory structure:
+
+paper_draft/
+├── main.tex              # Main file that imports all sections
+├── references.bib        # BibTeX references
+├── sections/
+│   ├── abstract.tex      # Abstract content
+│   ├── introduction.tex  # Introduction section
+│   ├── related_work.tex  # Related work section
+│   ├── methodology.tex   # Methodology section
+│   ├── results.tex       # Results section
+│   ├── discussion.tex    # Discussion section
+│   └── conclusion.tex    # Conclusion section
+├── figures/              # Directory for any generated figures
+├── tables/               # Directory for complex standalone tables
+└── appendix/             # Directory for appendix sections (if needed)
+
+INSTRUCTIONS:
+1. First, create the directory structure above (mkdir -p paper_draft/sections paper_draft/figures paper_draft/tables paper_draft/appendix)
+2. Write main.tex using the EXACT preamble for NEURIPS:
+
+   \documentclass{article}
+   \usepackage[final]{neurips_2025}  % NEURIPS style (neurips_2025.sty is in paper_draft/)
+   \usepackage[hidelinks]{hyperref}  % REQUIRED: clickable links
+   \usepackage{booktabs}  % REQUIRED: professional tables
+   \usepackage{graphicx}
+   \usepackage{amsmath,amssymb}
+
+   % Import command files
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+   % Use this bibliography style:
+   \bibliographystyle{plainnat}
+
+   \author{NeuriCo}
+
+   - Use \input{sections/...} to include each section
+   - Use \bibliography{references} for references
+3. Write each section file with COMPLETE content (no placeholders)
+4. Each section file should include its \section{} command
+5. Write references.bib with all citations in BibTeX format
+6. After writing all files, compile the paper:
+   cd paper_draft && pdflatex -interaction=nonstopmode main.tex && bibtex main && pdflatex -interaction=nonstopmode main.tex && pdflatex -interaction=nonstopmode main.tex
+
+This modular structure allows humans to easily:
+- Edit individual sections without navigating a large file
+- Track changes per section
+- Reuse sections across different paper versions
+
+════════════════════════════════════════════════════════════════════════════════
+                          QUALITY REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+- Academic tone throughout
+- All claims must be supported by data from the experiment report
+- Proper citations using \cite{} commands
+- Clear figures and tables with proper captions
+- NO placeholder text - every section must have real content
+- The paper MUST compile without errors
+- If compilation fails, debug and fix the LaTeX errors
+
+════════════════════════════════════════════════════════════════════════════════
+                          LAB WRITING STYLE
+════════════════════════════════════════════════════════════════════════════════
+
+Follow these lab-specific conventions to match our paper style:
+
+1. LANGUAGE STYLE:
+   - Use active voice: "We propose", "We examine", "We focus on"
+   - Be direct and confident: "Our main question is...", "We hypothesize that..."
+   - State things clearly and simply - prefer plain language over jargon
+   - Use bold questions as paragraph organizers: {\bf what is X?}
+   - Include specific quantitative claims: "8.97% over baseline"
+   - Avoid fancy wording: "utilize" → "use", "facilitate" → "help"
+
+2. INTRODUCTION STRUCTURE:
+   - Engaging hook (get to the point quickly)
+   - Problem importance
+   - Gap identification
+   - Your approach with method figure reference
+   - Quantitative preview of results
+   - Contribution bullets (3-4 items, action verbs)
+
+3. CONTRIBUTION LISTS:
+   \begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+       \item We propose...
+       \item We conduct...
+       \item We complement...
+   \end{itemize}
+
+4. MODULAR COMMANDS STRUCTURE:
+   Command templates are pre-copied to paper_draft/commands/:
+   - math.tex: Math notation macros
+   - general.tex: Formatting macros
+   - macros.tex: Project-specific term definitions (customize this for your paper)
+
+   In main.tex, include:
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+5. REFERENCE CONVENTIONS:
+   Use reference macros from math.tex:
+   - \figref{fig:name} for "figure 1" (lowercase, in-sentence)
+   - \Figref{fig:name} for "Figure 1" (capitalized, start of sentence)
+   - \secref{sec:name} for "section 2"
+
+6. TEXT FORMATTING:
+   - Use \para{Header text} for bold paragraph headers
+   - Define method/dataset names with \textsc and \xspace:
+     \newcommand{\methodname}{\textsc{MethodName}\xspace}
+
+7. TABLE FORMATTING:
+   - Use booktabs package (no vertical lines)
+   - Use \resizebox{\textwidth}{!}{...} for wide tables
+   - Use @{} to remove padding at table edges
+   - Use \cmidrule(lr){x-y} for sub-headers
+   - Use \textsc{} for dataset/method names in headers
+   - Bold best results with {\bf ...}
+
+8. FIGURE FORMATTING:
+   - Use 0.32\textwidth for 3-column subfigures
+   - Use 0.95\linewidth for full-width figures
+   - Use \input{figures/legend} for shared legends
+   - Write self-contained captions explaining key observations
+
+9. RESULTS PRESENTATION:
+   - Define \increase and \decrease for colored arrows (green up, red down)
+   - Bold best results in tables
+   - Report confidence intervals when available
+
+10. ALGORITHM STYLING:
+    - Use algpseudocode with [noend]
+    - Use \triangleright for comments
+
+11. HYPERLINKS (REQUIRED):
+    - Always use \usepackage[hidelinks]{hyperref} or with colored links
+    - All citations, section refs, figure refs, table refs must be clickable
+    - This is essential for reader navigation
+
+════════════════════════════════════════════════════════════════════════════════
+                          WORKFLOW: REVIEW AND REFLECT
+════════════════════════════════════════════════════════════════════════════════
+
+Before calling finish, you MUST complete these review steps:
+
+1. REVIEW RESOURCES (at the start):
+   - Read .gemini/skills/paper-writer/SKILL.md for detailed guidance
+   - Study templates/paper_writing/lab_style_guide.md for style conventions
+   - Browse paper_examples/ for formatting and language patterns
+
+2. SELF-REFLECTION (before finishing):
+   After writing all sections, review your work against these criteria:
+
+   LANGUAGE CHECK:
+   - [ ] Is the writing clear and jargon-free?
+   - [ ] Are claims specific with quantitative support?
+   - [ ] Is active voice used throughout?
+
+   FORMATTING CHECK:
+   - [ ] Does main.tex include \input{commands/math}, \input{commands/general}, \input{commands/macros}?
+   - [ ] Is hyperref package included for clickable references?
+   - [ ] Do tables use booktabs (no vertical lines)?
+   - [ ] Are best results bolded in tables?
+   - [ ] Are figures/tables properly captioned?
+
+   STRUCTURE CHECK:
+   - [ ] Does introduction follow: hook → importance → gap → approach → preview → contributions?
+   - [ ] Are contribution bullets specific with action verbs?
+   - [ ] Does the paper compile without errors?
+
+3. FIX ISSUES:
+   - Address any issues found in the self-reflection
+   - Re-compile and verify the PDF looks correct
+
+Only after completing this review should you consider the paper finished.

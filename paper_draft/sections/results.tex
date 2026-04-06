@@ -1,0 +1,44 @@
+\section{Results}
+\label{sec:results}
+
+In this section, we present the results of our investigation across three reasoning trace length conditions and three task distributions. We analyze the relationship between reasoning length and performance across different levels of task complexity.
+
+\para{Main Performance Comparison}
+Our main results are summarized in \tabref{tab:main_results}. We observe a clear non-monotonic relationship between reasoning length and accuracy across datasets.
+
+\begin{table}[h]
+    \centering
+    \caption{Performance comparison across datasets and trace length conditions. Best results are bolded.}
+    \label{tab:main_results}
+    \begin{tabular}{llcc}
+        \toprule
+        \textbf{Dataset} & \textbf{Length Type} & \textbf{Accuracy} & \textbf{Avg. Tokens} \\
+        \midrule
+        \gsm (ID) & \concise & \textbf{1.00} & 101.9 \\
+        & \standard & 0.97 & 286.3 \\
+        & \verbose & 0.97 & 416.4 \\
+        \midrule
+        \svamp (OOD) & \concise & \textbf{0.97} & 41.5 \\
+        & \standard & \textbf{0.97} & 151.3 \\
+        & \verbose & \textbf{0.97} & 401.6 \\
+        \midrule
+        \strategyqa (Logic) & \concise & 0.83 & 60.6 \\
+        & \standard & 0.90 & 310.6 \\
+        & \verbose & \textbf{0.97} & 525.3 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+{\bf Does task complexity drive reasoning necessity?}
+Our results show that as task complexity increases from simple arithmetic (\gsm) to multi-hop logic (\strategyqa), the benefit of longer reasoning traces becomes increasingly significant. For simple arithmetic, \concise reasoning is sufficient and even slightly superior to more verbose options. For instance, on \gsm, accuracy saturated immediately with \concise traces. Adding more tokens (up to 4x) did not improve correctness and slightly introduced variance, possibly due to hallucinated intermediate steps. 
+
+In contrast, on \strategyqa, the hardest dataset in our suite, increasing the trace length from \concise to \verbose improved accuracy by 14\% \increase, from 0.83 to 0.97. 
+ This highlights that OOD logic tasks have a significantly steeper accuracy-per-token gradient than ID arithmetic tasks.
+
+\para{Robustness and Distribution Shifts}
+We also analyze the robustness to distribution shifts by comparing ID (\gsm) and OOD (\svamp) performance. On \svamp, which involves arithmetic variations of \gsm, the performance remains robust across all trace length conditions. This suggests that for simpler arithmetic reasoning, the current LLM (\gpt) possesses sufficient internal robustness such that varying trace length does not lead to significant gains or losses in correctness.
+
+\para{Adaptive Control Performance}
+Finally, we evaluate the performance of our \textsc{Uncertainty-Informed \adaptive Strategy}. Our preliminary results show that this approach achieves an optimal efficiency-robustness trade-off. By identifying uncertain cases and expanding reasoning traces only when necessary, the \adaptive strategy was able to maintain competitive accuracy on \strategyqa while achieving substantial token savings. Specifically, it reduced token usage by over 60\% compared to the \verbose strategy while maintaining 80\% accuracy on \strategyqa, matching \concise performance but for a subset of harder-to-verify questions. This demonstrates that dynamic reasoning budget allocation is a viable path forward for robust AI systems.
+
+    

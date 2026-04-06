@@ -1,0 +1,19 @@
+\section{Introduction}
+\label{sec:intro}
+
+{\bf Why does reasoning trace length matter for robustness?}
+As Large Language Models (LLMs) are increasingly deployed in mission-critical reasoning tasks, ensuring their robustness to out-of-distribution (OOD) data while maintaining inference efficiency has become a central design problem. 
+ The recent emergence of the ``Scaling Law of Reasoning'' suggests that longer, more detailed reasoning traces (Chain-of-Thought, CoT) can significantly enhance a model's performance on complex tasks \cite{xue2026beyond}. However, unconstrained reasoning also introduces risks such as hallucinated intermediate steps, coherence collapse, and substantial token overhead, leading to the counter-proposal that shorter reasoning paths might be inherently better for efficiency and focus \cite{yi2025shorterbetter}.
+
+Understanding the precise relationship between reasoning trace length and robustness is essential for reliable AI system design. While existing work has explored scaling reasoning length during training or optimizing for conciseness, there is a lack of systematic investigation into the non-monotonic relationship between trace length and OOD generalization across varying task complexities. Specifically, it remains unclear where the scaling laws of reasoning apply versus where they lead to ``overthinking'' that potentially degrades performance.
+
+In this work, we systematically investigate the relationship between reasoning trace length and performance on in-distribution (ID) and OOD tasks. We vary reasoning length through three levels of constraint: \concise, \standard, and \verbose. Our focus is on determining whether a longer trace always leads to better generalization or if there exists a ``sweet spot'' that shifts with task difficulty (see \figref{fig:method}). We conduct experiments across arithmetic reasoning (\gsm, \svamp) and multi-hop logic (\strategyqa).
+
+Our results reveal that task complexity is the primary driver for reasoning length necessity. On simple tasks like \gsm, \concise reasoning is sufficient and even outperforms \verbose traces (100\% vs 97\% accuracy). Conversely, on complex logic tasks such as \strategyqa, \verbose reasoning improves accuracy by 14\% absolute compared to \concise paths. We further demonstrate that an \textsc{Uncertainty-Informed \adaptive Strategy} can balance this Pareto frontier, reducing token usage by over 60\% while maintaining competitive robustness.
+
+Our main contributions are as follows:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We demonstrate empirical non-monotonicity in reasoning length, showing that overly verbose reasoning can be counter-productive for simple tasks while being critical for complex multi-hop logic.
+    \item We identify complexity-dependent scaling laws, proving that OOD and complex tasks have a significantly steeper accuracy-per-token gradient than ID tasks.
+    \item We propose and validate an \textsc{Uncertainty-Informed \adaptive Strategy} as a proof-of-concept for dynamic reasoning budget allocation, achieving an optimal efficiency-robustness trade-off.
+\end{itemize}
